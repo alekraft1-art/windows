@@ -1,0 +1,2005 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Windows">
+<meta name="theme-color" content="#faf7f1">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Windows</title>
+<style>
+  /* Warm paper, daylight. */
+  :root {
+    --bg:        #faf7f1;
+    --bg-tint:   #f2ece1;
+    --ink:       #33302a;
+    --ink-soft:  #5c574e;
+    --muted:     #948c7e;
+    --faint:     #d6cfc1;
+    --hair:      #e9e3d7;
+    --warm:      #a2603a;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Charter, Georgia, serif;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    --top: max(env(safe-area-inset-top), 18px);
+    --bottom: max(env(safe-area-inset-bottom), 18px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
+  body {
+    color: var(--ink);
+    background: var(--bg);
+    background-image: linear-gradient(178deg, #fcfaf6 0%, var(--bg) 42%, #f6f1e8 100%);
+    font: 400 17px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+  button { font: inherit; color: inherit; }
+  input, textarea, select { font: inherit; }
+
+  /* ---------- one page ---------- */
+  .scroll {
+    position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden;
+    overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  }
+  .inner {
+    max-width: 34em; margin: 0 auto; min-height: 100%;
+    padding: calc(var(--top) + 10px) 0 calc(var(--bottom) + 12px);
+    display: flex; flex-direction: column;
+  }
+  .foot { text-align: center; padding: 18px 0 4px; }
+
+  /* ---------- shared bits ---------- */
+  .chips { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin-top: 22px; }
+  .chip {
+    font-family: var(--sans); font-size: 15px; padding: 9px 17px; border-radius: 100px;
+    border: 1px solid var(--faint); background: rgba(255,255,255,.5); color: var(--ink-soft);
+    cursor: pointer; transition: border-color .18s, color .18s, background-color .18s;
+  }
+  @media (hover: hover) { .chip:hover { border-color: var(--muted); color: var(--ink); } }
+  .chip.plain { border-color: transparent; background: none; color: var(--muted); }
+  @media (hover: hover) { .chip.plain:hover { color: var(--ink); } }
+  .chip[aria-pressed="true"] { border-color: var(--ink-soft); color: var(--ink); background: #fff; }
+  .chip.small { font-size: 13px; padding: 5px 12px; }
+  .chips.left { justify-content: flex-start; }
+
+  .link {
+    background: none; border: none; padding: 2px 0; cursor: pointer; color: var(--muted);
+    font-size: 13.5px; border-bottom: 1px solid var(--faint);
+  }
+  @media (hover: hover) { .link:hover { color: var(--ink); border-bottom-color: var(--muted); } }
+  .links { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: center; }
+
+  .quiet-text { color: var(--muted); font-size: 13.5px; }
+  .ital { font-family: var(--serif); font-style: italic; }
+  .empty {
+    font-family: var(--serif); font-style: italic; color: var(--muted); text-align: center;
+    font-size: 18px; margin: 30px 0;
+  }
+
+  .notice {
+    border: 1px solid var(--hair); background: var(--bg-tint); border-radius: 16px;
+    padding: 18px 20px; margin: 0 0 24px; text-align: center;
+  }
+  .notice p { margin: 0; font-family: var(--serif); font-size: 18px; line-height: 1.5; }
+  .notice .chips { margin-top: 14px; }
+  .notice .count { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .notice textarea, .notice input { margin-top: 12px; }
+
+  /* ---------- sheet (detail + guided flows) ---------- */
+  #sheet {
+    position: fixed; inset: 0; z-index: 40; background: rgba(58, 52, 42, .26);
+    display: flex; align-items: flex-end; justify-content: center;
+    animation: fade .25s ease-out;
+  }
+  #sheet[hidden] { display: none; }
+  .sheet-panel {
+    width: 100%; max-width: 36em; max-height: calc(100% - var(--top) - 10px);
+    background: var(--bg); background-image: linear-gradient(176deg, #fdfbf8 0%, var(--bg) 100%);
+    border-radius: 20px 20px 0 0; box-shadow: 0 -18px 50px -20px rgba(58,52,42,.34);
+    display: flex; flex-direction: column; animation: rise .32s cubic-bezier(.2,.7,.3,1);
+  }
+  .sheet-bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 4px; }
+  .sheet-bar .grab { width: 36px; height: 4px; border-radius: 3px; background: var(--faint); margin: 0 auto; }
+  .sheet-bar button { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 15px; padding: 4px 6px; }
+  @media (hover: hover) { .sheet-bar button:hover { color: var(--ink); } }
+  .sheet-body {
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    padding: 10px 26px calc(var(--bottom) + 26px);
+  }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rise { from { transform: translateY(30px); opacity: .6; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #sheet, .sheet-panel { animation: none; } }
+
+  .f-msg {
+    font-family: var(--serif); font-size: 20px; line-height: 1.65; text-align: center;
+    white-space: pre-wrap; margin: 14px 0 0; animation: settle .22s ease-out;
+  }
+  .f-msg em { font-style: italic; }
+  @keyframes settle { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  .f-form { margin: 24px auto 0; width: min(28em, 100%); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .f-input, .field {
+    width: 100%; font-family: var(--serif); font-size: 18px; color: var(--ink);
+    padding: 10px 4px; background: none; border: none; border-bottom: 1px solid var(--faint);
+    outline: none; text-align: center; border-radius: 0;
+  }
+  textarea.f-input, textarea.field { text-align: left; min-height: 4.5em; resize: vertical; line-height: 1.55;
+    border: 1px solid var(--faint); border-radius: 12px; padding: 12px 14px; background: rgba(255,255,255,.5); }
+  .f-input::placeholder, .field::placeholder { color: #c2b9a8; font-style: italic; }
+  .f-input:focus, .field:focus { border-color: var(--muted); }
+  .f-input[type="date"], .field[type="date"] { font-family: var(--sans); font-size: 16px; }
+  .go {
+    font-size: 15px; padding: 9px 24px; border-radius: 100px; cursor: pointer;
+    border: 1px solid var(--ink); background: var(--ink); color: var(--bg);
+  }
+  @media (hover: hover) { .go:hover { opacity: .85; } }
+  /* The phone's keyboard has no Enter key worth trusting: a small arrow appears once there's something to send. */
+  .has-send { position: relative; }
+  .has-send input { padding-left: 42px !important; padding-right: 42px !important; }
+  .send {
+    position: absolute; right: 0; bottom: 6px; width: 34px; height: 34px; border-radius: 50%;
+    border: none; background: var(--ink); color: var(--bg); font-size: 18px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .send[hidden] { display: none; }
+  .f-list { max-width: 26em; margin: 20px auto 0; }
+  .f-list div {
+    font-family: var(--serif); font-size: 17px; padding: 9px 0; border-bottom: 1px solid var(--hair); text-align: left;
+  }
+  .f-list div small { float: right; color: var(--muted); font-family: var(--sans); font-size: 12.5px; }
+  .f-note { text-align: center; color: var(--muted); font-size: 13.5px; margin-top: 14px; }
+
+  /* settings rows */
+  .d-sec { margin-top: 26px; }
+  .d-sec > h4 {
+    margin: 0 0 8px; font-weight: 400; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+  }
+  .d-row {
+    display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--hair);
+  }
+  .d-row .nm { flex: 1 1 auto; font-size: 16px; }
+  .d-row select { font-size: 16px; padding: 5px 8px; border: 1px solid var(--faint); border-radius: 8px; background: rgba(255,255,255,.6); color: var(--ink); }
+
+  /* ---------- windows: intent card above the prototype ---------- */
+  #intentBox:empty { display: none; }
+  #intentBox .notice { margin-bottom: 8px; }
+  #intentBox { padding: 0 26px; max-width: 34em; margin: 0 auto; width: 100%; }
+  #intentBox .notice .f-msg { font-size: 18px; margin-top: 0; }
+  #intentBox .notice .f-form { margin-top: 14px; }
+
+  /* ---------- the window prototype, scoped under #win ---------- */
+  #win { display: flex; flex-direction: column; flex: 1 1 auto; }
+  #win header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 6px 26px 10px; font-size: 13px; color: var(--muted);
+    letter-spacing: 0.015em; max-width: 34em; margin: 0 auto; width: 100%;
+  }
+  #win header .order { display: flex; gap: 2px; align-items: center; }
+  #win header .order button {
+    background: none; border: none; padding: 4px 11px; font: inherit; color: var(--muted);
+    cursor: pointer; border-radius: 100px; transition: color .18s, background-color .18s;
+  }
+  @media (hover: hover) { #win header .order button:hover { color: var(--ink-soft); } }
+  #win header .order button[aria-pressed="true"] { color: var(--ink); background: var(--bg-tint); }
+  #win header .order[hidden] { display: none; }
+  #win main {
+    flex: 1 1 auto;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 30px 26px 30px; min-height: 40vh;
+  }
+  #win.quiet main { min-height: 0; flex: 0 0 auto; padding: 24px 26px 0; }
+  #msg {
+    max-width: 31em; text-align: center; margin: 0 auto;
+    font-family: var(--serif); font-size: 20px; line-height: 1.75; color: var(--ink); white-space: pre-wrap;
+    animation: settle .22s ease-out;
+  }
+  #msg em { font-style: italic; }
+  #choices { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 26px; }
+  #inputRow { margin-top: 28px; width: min(28em, 100%); }
+  #inputRow[hidden] { display: none; }
+  #entry {
+    width: 100%; font: inherit; font-family: var(--serif); font-size: 19px; text-align: center;
+    padding: 11px 4px; color: var(--ink); background: none;
+    border: none; border-bottom: 1px solid var(--faint); outline: none; border-radius: 0;
+  }
+  #entry::placeholder { color: #c2b9a8; font-style: italic; }
+  #entry:focus { border-bottom-color: var(--muted); }
+  #plan { padding: 0 26px 30px; }
+  #plan[hidden] { display: none; }
+  .plan-inner { max-width: 31em; margin: 0 auto; border-top: 1px solid var(--hair); padding-top: 22px; }
+  .plan-head {
+    display: flex; justify-content: space-between; font-size: 12.5px;
+    color: var(--muted); letter-spacing: 0.04em; margin-bottom: 18px; font-variant-numeric: tabular-nums;
+  }
+  #win .row { display: flex; gap: 0 12px; align-items: baseline; padding: 8px 0; flex-wrap: wrap; }
+  #win .row .when { flex: 0 0 100%; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); margin-bottom: 2px; white-space: nowrap; }
+  #win .row .what { flex: 1 1 auto; }
+  #win .row .len { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #win .row.task { padding: 10px 0; }
+  #win .row.task .what { font-size: 17.5px; color: var(--ink); }
+  #win .row.task .tier { font-size: 12px; letter-spacing: 0.03em; color: var(--muted); margin-left: 10px; font-family: var(--serif); font-style: italic; }
+  #win .row.task.done .what, #win .row.task.stopped .what { color: var(--muted); }
+  #win .row.task.done .what { text-decoration: line-through; text-decoration-color: var(--faint); }
+  #win .row.task.current .what { font-weight: 600; }
+  #win .row.task.dropped .what { color: var(--faint); text-decoration: line-through; }
+  #win .row.gap { padding: 3px 0; }
+  #win .row.gap .what { font-size: 12.5px; color: var(--muted); opacity: .72; }
+  #win .row.gap .when, #win .row.unassigned .when, #win .row.edge .when { display: none; }
+  #win .row.unassigned { background: var(--bg-tint); border-radius: 10px; margin: 8px -14px; padding: 12px 14px; }
+  #win .row.unassigned .what { font-size: 13.5px; color: var(--ink-soft); letter-spacing: 0.02em; }
+  #win .row.unassigned .len { color: var(--ink-soft); }
+  #win .row.edge { padding: 0; align-items: center; }
+  #win .row.edge .rule { flex: 1 1 auto; border-top: 1px solid var(--faint); margin: 12px 0; }
+  #win .row.edge .label { font-size: 11.5px; color: var(--muted); letter-spacing: 0.05em; }
+  #win .controls { display: flex; gap: 10px; margin: 24px 0 4px; }
+  #win .controls button {
+    font-size: 15px; padding: 10px 22px; border-radius: 100px; cursor: pointer;
+    border: 1px solid var(--ink); background: var(--ink); color: var(--bg);
+  }
+  #win .controls button.secondary { background: none; color: var(--muted); border-color: var(--faint); }
+  #win .status { margin-top: 22px; font-size: 14px; color: var(--muted); line-height: 1.7; font-family: var(--serif); font-style: italic; }
+  #win .status .warm { color: var(--warm); font-style: normal; }
+  #win .summary { max-width: 27em; margin: 26px auto 0; text-align: left; width: 100%; }
+  #win .sumrow { display: flex; align-items: baseline; gap: 0 14px; padding: 9px 0; border-bottom: 1px solid var(--hair); flex-wrap: wrap; }
+  #win .sumrow .nm { flex: 1 1 auto; font-size: 16.5px; color: var(--ink); }
+  #win .sumrow .detail { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 2px; }
+  #win .sumrow.faded .nm, #win .sumrow.faded .detail { color: var(--faint); }
+  #win .followup { margin: 30px 0 0; text-align: center; font-family: var(--serif); font-size: 19px; color: var(--ink); }
+  #win .cutlist { max-width: 27em; margin: 30px auto 0; width: 100%; }
+  #win .cutrow { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--hair); flex-wrap: wrap; }
+  #win .cutrow .nm { flex: 1 1 auto; text-align: left; font-size: 16.5px; }
+  #win .cutrow .dur { font-size: 13px; color: var(--muted); }
+  #win .cutrow input { width: 6.5em; font-size: 16px; padding: 6px 8px; text-align: center; background: rgba(255,255,255,.6); color: var(--ink); border: 1px solid var(--faint); border-radius: 8px; outline: none; }
+  #win .cutrow button { font-size: 13.5px; padding: 6px 14px; border-radius: 100px; cursor: pointer; border: 1px solid var(--faint); background: none; color: var(--muted); }
+  #win header .head-right { display: flex; align-items: center; gap: 16px; }
+  #win header #memoryLink { background: none; border: none; padding: 4px 0; font: inherit; color: var(--muted); cursor: pointer; border-bottom: 1px solid var(--faint); }
+  #win header #memoryLink[hidden] { display: none; }
+
+  #memory .card { text-align: left; padding: 34px 30px 24px; max-width: 27em; }
+  #memory #memoryTitle { font-family: var(--serif); font-size: 19px; margin: 0 0 20px; text-align: center; }
+  .memrow { display: flex; align-items: baseline; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--hair); }
+  .memrow .nm { flex: 1 1 auto; font-size: 16px; color: var(--ink); }
+  .memrow .detail { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .memory-actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 26px; }
+  #curtain, #memory {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: rgba(58, 52, 42, .28); backdrop-filter: blur(3px); animation: fade .45s ease-out;
+  }
+  #curtain[hidden], #memory[hidden] { display: none; }
+  #curtain .card, #memory .card {
+    background: var(--bg); border: 1px solid var(--hair); border-radius: 18px;
+    box-shadow: 0 18px 50px -18px rgba(58, 52, 42, .34); padding: 42px 36px 30px; text-align: center; max-width: 24em; width: 100%;
+  }
+  #curtain p { margin: 0 0 28px; font-family: var(--serif); font-size: 23px; line-height: 1.5; color: var(--ink); }
+  #curtain button, #memory .memory-actions button {
+    font-size: 15px; padding: 9px 28px; border-radius: 100px; cursor: pointer;
+    border: 1px solid var(--faint); background: none; color: var(--ink-soft);
+  }
+  #debug {
+    position: fixed; left: 12px; bottom: 12px; font-size: 12px; color: var(--muted); z-index: 60;
+    background: rgba(255,255,255,.88); border: 1px solid var(--hair); border-radius: 12px; padding: 8px 10px;
+    display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  }
+  #debug[hidden] { display: none; }
+  #debug button { font-size: 12px; padding: 3px 8px; border-radius: 7px; cursor: pointer; border: 1px solid var(--faint); background: none; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="scroll" id="winScroll">
+  <div class="inner">
+    <div id="intentBox"></div>
+    <div id="win">
+            <header>
+              <span id="dateLabel"></span>
+              <span class="head-right">
+                <button type="button" id="memoryLink" hidden>memory</button>
+                <span class="order" id="orderToggle">
+                  <button type="button" data-order="needs-first">needs first</button>
+                  <button type="button" data-order="wants-first">wants first</button>
+                </span>
+              </span>
+            </header>
+            <main>
+              <div id="msg"></div>
+              <div id="choices"></div>
+              <form id="inputRow" class="has-send" hidden autocomplete="off">
+                <input id="entry" type="text" autocapitalize="sentences" autocomplete="off" spellcheck="false" enterkeyhint="go">
+                <button type="submit" class="send" id="entryGo" aria-label="Continue" hidden>→</button>
+              </form>
+            </main>
+            <section id="plan" hidden><div class="plan-inner" id="planInner"></div></section>
+          </div>
+    <div class="foot"><button type="button" class="link" id="settingsLink">settings</button></div>
+  </div>
+</div>
+
+<div id="sheet" hidden role="dialog" aria-modal="true">
+  <div class="sheet-panel">
+    <div class="sheet-bar"><span style="width:48px"></span><span class="grab"></span><button type="button" id="sheetClose">Done</button></div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+
+<div id="memory" hidden role="dialog" aria-modal="true" aria-labelledby="memoryTitle">
+  <div class="card">
+    <p id="memoryTitle">How long these have actually taken.</p>
+    <div id="memoryList"></div>
+    <div class="memory-actions">
+      <button type="button" id="memoryForget">Forget all of it</button>
+      <button type="button" id="memoryClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="curtain" hidden role="dialog" aria-modal="true" aria-labelledby="curtainText">
+  <div class="card">
+    <p id="curtainText">Your window is complete.</p>
+    <button type="button" id="curtainClose">Ok</button>
+  </div>
+</div>
+
+<div id="debug" hidden></div>
+
+<script>
+// Pure time model. No DOM, no Date.now(), no globals beyond these functions.
+
+var MIN = 60000;
+
+function rmin(ms) { return Math.round(ms / MIN) * MIN; }
+
+// What the plan will bother to NAME. Below these the numbers are still on screen — the task
+// times say exactly where you are — but calling a two-minute remainder "unassigned time"
+// dresses up arithmetic residue as a choice you could make. That's the opposite of useful.
+var MENTION = {
+  unassigned: 10 * MIN,  // ten minutes is the smallest windfall you could actually spend
+  behind: 5 * MIN,       // under five you're inside the noise of pressing buttons
+  overflow: 1 * MIN      // the one state that means something doesn't fit: always said
+};
+
+// Apply the event log to the task list. Returns tasks in execution order.
+function effectiveTasks(config, events) {
+  var intakeCount = config.tasks.length;
+  var list = config.tasks.map(function (t, i) { return { src: t, i: i }; });
+  events.forEach(function (ev) {
+    if (ev.type === 'add') list.push({ src: ev.task, i: list.length });
+  });
+
+  var rank = function (t) {
+    return config.order === 'wants-first'
+      ? (t.tier === 'like' ? 0 : 1)
+      : (t.tier === 'need' ? 0 : 1);
+  };
+
+  // Intake tasks sort by tier; anything added mid-window keeps its place at the end.
+  var intake = list.filter(function (e) { return e.i < intakeCount; })
+    .sort(function (a, b) { return rank(a.src) - rank(b.src) || a.i - b.i; });
+  var added = list.filter(function (e) { return e.i >= intakeCount; });
+
+  var ordered = intake.concat(added).map(function (e) {
+    return {
+      id: e.src.id, name: e.src.name, tier: e.src.tier, plannedMs: e.src.plannedMs,
+      goalId: e.src.goalId, stepId: e.src.stepId, stepText: e.src.stepText,
+      state: 'pending', actualStart: null, actualEnd: null, dropped: false
+    };
+  });
+
+  var by = {};
+  ordered.forEach(function (t) { by[t.id] = t; });
+
+  events.forEach(function (ev) {
+    var t = by[ev.taskId];
+    if (!t) return;
+    if (ev.type === 'start') { t.actualStart = ev.at; t.state = 'running'; }
+    else if (ev.type === 'end') { t.actualEnd = ev.at; t.state = 'done'; }
+    else if (ev.type === 'stop') { t.actualEnd = ev.at; t.state = 'stopped'; }
+    else if (ev.type === 'shrink') { t.plannedMs = ev.toMs; }
+    else if (ev.type === 'drop') { t.dropped = true; t.state = 'dropped'; }
+  });
+
+  return ordered;
+}
+
+// Lay the plan out on a line. Past segments are measured; future segments are projected.
+// gapAllowances supplies the length of each *projected* gap, in order.
+function walk(live, effectiveStart, now, gapAllowances) {
+  var segments = [];
+  var cursor = effectiveStart;
+  var gapIndex = 0;
+
+  for (var i = 0; i < live.length; i++) {
+    var t = live[i];
+
+    if (t.actualStart != null) {
+      if (t.actualStart > cursor) {
+        segments.push({ kind: 'gap', measured: true, start: cursor, end: t.actualStart });
+      }
+      cursor = Math.max(cursor, t.actualStart);
+      var end = (t.state === 'running')
+        ? Math.max(t.actualStart + t.plannedMs, now)
+        : t.actualEnd;
+      segments.push({ kind: 'task', task: t, state: t.state, start: t.actualStart, end: end });
+      cursor = end;
+    } else {
+      if (i > 0) {
+        var g = gapAllowances[gapIndex] || 0;
+        gapIndex++;
+        // Elapsed time can't be re-used: a gap the user is sitting in stretches to now.
+        var gapEnd = Math.max(cursor + g, now);
+        if (gapEnd > cursor) {
+          segments.push({ kind: 'gap', measured: gapEnd > cursor + g, start: cursor, end: gapEnd });
+        }
+        cursor = gapEnd;
+      } else {
+        cursor = Math.max(cursor, now);
+      }
+      segments.push({ kind: 'task', task: t, state: 'pending', start: cursor, end: cursor + t.plannedMs });
+      cursor += t.plannedMs;
+    }
+  }
+  return { segments: segments, finish: cursor };
+}
+
+function projectPlan(config, events, now, lastContactAt) {
+  var evs = events.slice().sort(function (a, b) { return a.seq - b.seq; });
+  var all = effectiveTasks(config, evs);
+  var live = all.filter(function (t) { return !t.dropped; });
+
+  var effectiveStart = Math.max(config.windowStart, config.planBuiltAt == null ? now : config.planBuiltAt);
+  live.forEach(function (t) {
+    if (t.actualStart != null) effectiveStart = Math.min(effectiveStart, t.actualStart);
+  });
+
+  // --- how far behind the nominal plan we are ---
+  // Nominal = what the plan says should have elapsed by now. Real minus nominal is time lost.
+  var nominal = 0, startedCount = 0, lastEnd = null, anyPending = false;
+  live.forEach(function (t) {
+    if (t.state === 'done' || t.state === 'stopped') {
+      nominal += t.plannedMs; startedCount++; lastEnd = t.actualEnd;
+    } else if (t.state === 'running') {
+      nominal += Math.min(now - t.actualStart, t.plannedMs); startedCount++; lastEnd = null;
+    } else {
+      anyPending = true;
+    }
+  });
+  nominal += Math.max(0, startedCount - 1) * config.bufferMs;
+  if (lastEnd != null && anyPending) {
+    nominal += Math.min(Math.max(0, now - lastEnd), config.bufferMs);
+  }
+  var behindMs = Math.max(0, Math.max(0, now - config.windowStart) - nominal);
+
+  var gapCount = 0;
+  live.forEach(function (t, i) { if (t.actualStart == null && i > 0) gapCount++; });
+
+  var allow = [];
+  for (var i = 0; i < gapCount; i++) allow.push(config.bufferMs);
+
+  // Pass 1: full nominal buffers. This is the number the negotiation quotes,
+  // because buffers are a stated part of the plan, not slack to be raided.
+  var w = walk(live, effectiveStart, now, allow);
+  var deficitFull = Math.max(0, w.finish - config.windowEnd);
+  // The app talks in minutes, so it does not speak about seconds. Without this, the
+  // sub-minute drift between quoting a number and the user accepting it re-asks the same question.
+  if (deficitFull < MIN) deficitFull = 0;
+
+  // Buffers absorb time that was LOST, never planned work that never fit.
+  // Without this cap, adding a task would quietly raid the shock absorbers to make room for it —
+  // the app deciding on your behalf, which is the one thing it never does.
+  var absorbable = Math.min(gapCount * config.bufferMs, behindMs);
+  var speak = false;
+
+  if (deficitFull > 0) {
+    if (deficitFull <= absorbable) {
+      // Lost time fits inside the shock absorber: re-flow silently.
+      var d = deficitFull;
+      for (var j = 0; j < allow.length && d > 0; j++) {
+        var take = Math.min(allow[j], d);
+        allow[j] -= take;
+        d -= take;
+      }
+      w = walk(live, effectiveStart, now, allow);
+    } else {
+      // Buffers can't cover it. Keep them, and hand the arithmetic back.
+      speak = true;
+    }
+  }
+
+  var slack = config.windowEnd - w.finish;
+
+  // --- prompt ---
+  var running = null;
+  for (var k = 0; k < live.length; k++) if (live[k].state === 'running') running = live[k];
+
+  var flexible = null;
+  for (var k2 = live.length - 1; k2 >= 0; k2--) {
+    if (live[k2].state === 'pending' || live[k2].state === 'running') { flexible = live[k2]; break; }
+  }
+
+  var structuralSeq = 0;
+  evs.forEach(function (e) {
+    if (['start', 'end', 'stop', 'add', 'drop', 'shrink'].indexOf(e.type) >= 0) {
+      structuralSeq = Math.max(structuralSeq, e.seq);
+    }
+  });
+  var resolved = {};
+  evs.forEach(function (e) {
+    if (e.type === 'resolve' && e.seq > structuralSeq) resolved[e.signature] = true;
+  });
+
+  var prompt = null;
+  if (running && (now - running.actualStart) > running.plannedMs && (now - lastContactAt) > 5 * MIN) {
+    prompt = { kind: 'missing-end', taskId: running.id, elapsedMs: now - running.actualStart };
+  } else if (speak && flexible) {
+    // Floor, never round: the number quoted has to be one that actually fits when accepted.
+    var proposed = Math.floor((flexible.plannedMs - deficitFull) / MIN) * MIN;
+    if (proposed <= 0) prompt = { kind: 'drop-offer', taskId: flexible.id, shortMs: deficitFull };
+    else prompt = { kind: 'shrink', taskId: flexible.id, proposedMs: proposed };
+  }
+  if (prompt) {
+    prompt.signature = prompt.kind + ':' + prompt.taskId + ':' + Math.round((prompt.proposedMs || 0) / MIN);
+    if (resolved[prompt.signature]) prompt = null;
+  }
+
+  // A prompt is computed continuously but only delivered when no task is running.
+  // Interrupting mid-task is the one thing the app never does.
+  var deliverable = !!prompt && (prompt.kind === 'missing-end' || !running);
+
+  var current = null;
+  for (var c = 0; c < live.length; c++) {
+    if (live[c].state === 'pending' || live[c].state === 'running') { current = live[c]; break; }
+  }
+
+  var bufferRemainingMs = allow.reduce(function (a, b) { return a + b; }, 0);
+
+  return {
+    segments: w.segments,
+    finish: w.finish,
+    effectiveStart: effectiveStart,
+    slackMs: slack,
+    unassignedMs: Math.max(0, slack),
+    overflowMs: Math.max(0, -slack),
+    behindMs: behindMs,
+    bufferRemainingMs: bufferRemainingMs,
+    deficitFullMs: deficitFull,
+    prompt: prompt,
+    deliverable: deliverable,
+    tasks: live,
+    allTasks: all,
+    current: current,
+    closed: now >= config.windowEnd,
+    mention: {
+      behind: behindMs >= MENTION.behind,
+      unassigned: Math.max(0, slack) >= MENTION.unassigned,
+      overflow: Math.max(0, -slack) >= MENTION.overflow
+    }
+  };
+}
+
+// ---------- what the app is allowed to remember ----------
+// Only how long finished tasks actually took. Not whether you did them, not how often you
+// queued them, not whether you're improving. The most it can ever say is "this took about
+// N minutes the last few times" — an observation about the task, never a claim about you.
+var RECALL = {
+  keep: 5,             // rolling; old windows fall off rather than accumulating forever
+  minSamples: 2,       // never speak from a single instance
+  minGapMs: 5 * MIN,   // and never about a difference too small to act on
+  minGapRatio: 0.25
+};
+
+function normalizeName(name) {
+  return String(name).toLowerCase().trim()
+    .replace(/[.!?,]+$/, '')
+    .replace(/^(do|doing|finish|complete)\s+/, '')
+    .replace(/^(my|the|some)\s+/, '')
+    .replace(/\s+/g, ' ');
+}
+
+function medianMs(list) {
+  var xs = list.slice().sort(function (a, b) { return a - b; });
+  var m = Math.floor(xs.length / 2);
+  return xs.length % 2 ? xs[m] : Math.round((xs[m - 1] + xs[m]) / 2);
+}
+
+function round5(ms) {
+  return Math.max(5 * MIN, Math.round(ms / (5 * MIN)) * (5 * MIN));
+}
+
+// Should the app mention what happened before? Median, not mean — one catastrophic Tuesday
+// shouldn't redefine what a task costs.
+function pushback(statedMs, observations) {
+  if (!observations || observations.length < RECALL.minSamples) return null;
+  var med = medianMs(observations);
+  var gap = Math.abs(med - statedMs);
+  if (gap < RECALL.minGapMs) return null;
+  if (gap < statedMs * RECALL.minGapRatio) return null;
+  var suggest = round5(med);
+  if (suggest === statedMs) return null;
+  return {
+    count: observations.length,
+    medianMs: med,
+    suggestMs: suggest,
+    direction: med > statedMs ? 'longer' : 'shorter'
+  };
+}
+
+// ---------- saying a task's name out loud ----------
+// "walk the dog" is a verb phrase; "physical therapy" is a noun phrase. Templates that take
+// one read as nonsense with the other ("you need to physical therapy"), so the app checks
+// which it has and picks a sentence shape that fits.
+var TASK_VERBS = ('walk run jog swim bike ride drive go get take make do doing read write draft '
+  + 'edit revise review study learn practice rehearse play work finish complete start begin '
+  + 'continue call text email message phone contact reply respond answer send clean tidy '
+  + 'organize organise sort declutter wash vacuum dust mop sweep scrub fold iron cook bake prep '
+  + 'prepare chop shop buy order pick collect fetch water feed groom brush meditate stretch '
+  + 'exercise train lift breathe nap rest sleep relax journal plan schedule book budget pay file '
+  + 'submit apply search look find research browse watch listen build fix repair assemble install '
+  + 'paint draw sketch sew knit garden weed plant mow rake shovel tackle process clear empty '
+  + 'unpack pack move set put hang mount check test debug code program deploy ship refactor meet '
+  + 'chat talk discuss present teach tutor help visit see attend join sign register renew cancel '
+  + 'return deliver mail post print scan copy update upgrade download upload sync sit stand'
+).split(' ');
+
+function isVerbPhrase(name) {
+  var first = String(name).toLowerCase().trim().split(/[\s']/)[0].replace(/[^a-z]/g, '');
+  return TASK_VERBS.indexOf(first) >= 0;
+}
+
+// Fills the slot in "you'd have about 30 minutes ___":
+//   verb phrase -> "to walk the dog"    noun phrase -> "for physical therapy"
+function forDoing(name) {
+  return (isVerbPhrase(name) ? 'to ' : 'for ') + name;
+}
+
+// ---------- parsers ----------
+
+function parseClockToken(s) {
+  var m = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm|a|p)?\.?$/i.exec(s.trim());
+  if (!m) return null;
+  var h = +m[1], min = m[2] ? +m[2] : 0;
+  var mer = m[3] ? m[3][0].toLowerCase() : null;
+  if (h > 23 || min > 59) return null;
+  return { h: h, min: min, mer: mer };
+}
+
+function resolveClock(tok, now, notBefore) {
+  var d = new Date(now);
+  var mk = function (h) {
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, tok.min, 0, 0);
+    return x.getTime();
+  };
+  if (tok.mer) {
+    var h = tok.h;
+    if (tok.mer === 'p' && h < 12) h += 12;
+    if (tok.mer === 'a' && h === 12) h = 0;
+    return mk(h);
+  }
+  var floor = notBefore == null ? now : notBefore;
+  var cands = tok.h < 12 ? [mk(tok.h), mk(tok.h + 12)] : [mk(tok.h)];
+  for (var i = 0; i < cands.length; i++) if (cands[i] >= floor) return cands[i];
+  return cands[cands.length - 1];
+}
+
+function parseRange(input, now) {
+  var s = String(input).toLowerCase().trim()
+    .replace(/[‒-―−]/g, '-')
+    .replace(/\bthrough\b|\buntil\b|\btill\b|\btil\b|\bto\b/g, '-')
+    .replace(/\s+/g, ' ');
+  var parts = s.split('-').map(function (x) { return x.trim(); }).filter(function (x) { return x.length; });
+
+  var start, end;
+  if (parts.length === 1) {                       // "until 6:30"
+    var only = parseClockToken(parts[0]);
+    if (!only) return null;
+    start = now;
+    end = resolveClock(only, now, now);
+  } else if (parts.length === 2) {
+    if (/^now$/.test(parts[0])) {
+      start = now;
+    } else {
+      var a = parseClockToken(parts[0]);
+      if (!a) return null;
+      start = resolveClock(a, now, null);
+    }
+    var b = parseClockToken(parts[1]);
+    if (!b) return null;
+    end = resolveClock(b, now, start);
+  } else {
+    return null;
+  }
+
+  if (end <= start) end += 12 * 60 * MIN;
+  if (end <= start || end - start > 14 * 60 * MIN) return null;
+  return { start: start, end: end };
+}
+
+function parseDuration(input) {
+  var s = String(input).toLowerCase().trim().replace(/\s+/g, ' ');
+  if (!s) return null;
+  if (/^(an?|1) ?(hour|hr) ?(and )?(a )?half$/.test(s)) return 90 * MIN;
+  if (/^half ?(an?)? ?(hour|hr)$/.test(s) || /^(an?|1) ?half ?(hour|hr)$/.test(s)) return 30 * MIN;
+  if (/^an? ?(hour|hr)$/.test(s)) return 60 * MIN;
+  if (/^(a )?(few|couple)/.test(s)) return null;
+
+  var m = /^(\d{1,2}):(\d{2})$/.exec(s);                        // 1:30
+  if (m) return (+m[1] * 60 + +m[2]) * MIN;
+
+  m = /^(\d{1,2})\s*(?:h|hr|hrs|hour|hours)\s*(\d{1,2})\s*(?:m|min|mins|minute|minutes)?\.?$/.exec(s);
+  if (m) return (+m[1] * 60 + +m[2]) * MIN;                     // 1h30
+
+  m = /^(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes)?\.?$/.exec(s);
+  if (!m) return null;
+  var n = parseFloat(m[1]);
+  if (!isFinite(n) || n <= 0) return null;
+  var unit = m[2];
+  var ms;
+  if (!unit) ms = (m[1].indexOf('.') >= 0 ? n * 60 : n) * MIN;  // "1.5" reads as hours, "90" as minutes
+  else if (unit[0] === 'h') ms = n * 60 * MIN;
+  else ms = n * MIN;
+  if (ms < MIN || ms > 12 * 60 * MIN) return null;
+  return Math.round(ms / MIN) * MIN;
+}
+
+function parseYesNo(input) {
+  var s = String(input).toLowerCase().trim().replace(/[.!]/g, '');
+  if (/^(y|ya|yes|yeah|yep|yup|sure|ok|okay|please|do it|sounds good|i do)$/.test(s)) return true;
+  if (/^(n|no|nope|nah|no thanks|no thank you|i'?m good|that'?s it|thats it|nothing|none|i don'?t)$/.test(s)) return false;
+  return null;
+}
+</script>
+<script>
+// ===== THE APP AROUND THE WINDOW =====
+// The evening question, the morning check, settings and backup.
+// Everything stays on this phone.
+var APP = (function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'windows.v1';
+  var S = null;
+
+  // ---------- dates (stored as YYYY-MM-DD strings) ----------
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dayStr(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function today() { return dayStr(new Date()); }
+  function parseDay(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDays(s, n) { var d = parseDay(s); d.setDate(d.getDate() + n); return dayStr(d); }
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function fmt(s) { return esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>'); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function btn(cls, text, go) {
+    var b = el('button', cls, text); b.type = 'button';
+    b.addEventListener('click', function (e) { e.stopPropagation(); go(e); });
+    return b;
+  }
+
+  // ---------- storage ----------
+  function seed() {
+    return { v: 1, intents: {}, settings: { evening: 21, morning: 8 } };
+  }
+  function load() {
+    try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+    if (!S || !S.v) {
+      S = seed();
+      // Coming from Chapters: keep the evening plans and prompt times, nothing else.
+      try {
+        var old = JSON.parse(localStorage.getItem('life.v1'));
+        if (old && old.intents) S.intents = old.intents;
+        if (old && old.settings) S.settings = { evening: old.settings.evening, morning: old.settings.morning };
+      } catch (e) {}
+      save();
+    }
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function commit() { save(); renderIntent(); }
+
+  // ---------- the sheet ----------
+  function openSheet(build) {
+    var body = $('sheetBody');
+    body.innerHTML = '';
+    body.scrollTop = 0;
+    $('sheet').hidden = false;
+    build(body);
+  }
+  function closeSheet() {
+    if ($('sheet').hidden) return;
+    $('sheet').hidden = true;
+    $('sheetBody').innerHTML = '';
+    commit();
+  }
+  $('sheetClose').addEventListener('click', closeSheet);
+  $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) closeSheet(); });
+
+  // A conversation, one question at a time, in whatever box it's given.
+  function Flow(box) {
+    function say(text, o) {
+      o = o || {};
+      box.innerHTML = '';
+      if (text) { var m = el('div', 'f-msg'); m.innerHTML = fmt(text); box.appendChild(m); }
+      if (o.node) box.appendChild(o.node);
+      var inp = null;
+      if (o.input) {
+        var form = el('form', 'f-form');
+        inp = el('input', 'f-input');
+        inp.placeholder = o.input.placeholder || '';
+        inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'sentences');
+        form.appendChild(inp);
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var v = inp.value.trim();
+          if (v) o.input.onSubmit(v);
+        });
+        var b = el('button', 'go', o.input.button || 'Continue'); b.type = 'submit'; form.appendChild(b);
+        box.appendChild(form);
+        if (o.focus !== false) setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 60);
+      }
+      if (o.choices && o.choices.length) {
+        var ch = el('div', 'chips');
+        o.choices.forEach(function (c) { ch.appendChild(btn('chip' + (c.plain ? ' plain' : ''), c.label, function () { c.go(); })); });
+        box.appendChild(ch);
+      }
+      return inp;
+    }
+    return { say: say };
+  }
+
+  // ---------- times of day, as minutes after midnight ----------
+  function minsToText(m) {
+    var h = Math.floor(m / 60), mi = m % 60, mer = h >= 12 ? 'pm' : 'am';
+    h = h % 12; if (h === 0) h = 12;
+    return h + ':' + pad(mi) + mer;
+  }
+  function rangeText(it) { return minsToText(it.start) + ' – ' + minsToText(it.end); }
+  function msToMins(ms) { var d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); }
+  function parseRangeFor(v, dayString) {
+    var ref = parseDay(dayString); ref.setHours(7, 0, 0, 0);
+    var r = parseRange(v, ref.getTime());
+    if (!r) return null;
+    return { start: msToMins(r.start), end: Math.min(24 * 60 - 1, msToMins(r.end) + (new Date(r.end).getDate() !== ref.getDate() ? 24 * 60 : 0)) };
+  }
+
+  // ---------- the evening question and the morning check ----------
+  var intentBusy = false;
+  var intentHook = null;   // lets the window intake re-offer the planned window after it changes
+
+  function renderIntent() {
+    if (intentBusy) return;
+    var box = $('intentBox');
+    box.innerHTML = '';
+    var now = new Date(), hr = now.getHours() + now.getMinutes() / 60;
+    var t = today(), tm = addDays(t, 1);
+    if (hr >= S.settings.evening && !S.intents[tm]) return eveningCard(box, tm);
+    var it = S.intents[t];
+    if (hr >= S.settings.morning && it && it.start != null && !it.confirmed && !it.skipped) return morningCard(box, t, it);
+  }
+
+  function eveningCard(box, tm) {
+    var card = el('div', 'notice'); box.appendChild(card);
+    // Once you start answering, nothing redraws underneath you.
+    card.addEventListener('focusin', function () { intentBusy = true; });
+    var F = Flow(card);
+    var it = { start: null, end: null, tasks: [] };
+    var start = function () {
+      F.say('Looking at tomorrow: when do you think your window might be?', {
+        input: { placeholder: '3:30pm - 6:30pm', button: 'Continue', onSubmit: function (v) {
+          var r = parseRangeFor(v, tm);
+          if (!r) return F.say('When does it start, and when does it end?', { input: { placeholder: '3:30pm - 6:30pm', button: 'Continue', onSubmit: function (w) { var r2 = parseRangeFor(w, tm); if (r2) { it.start = r2.start; it.end = r2.end; tasks(); } } } });
+          it.start = r.start; it.end = r.end; tasks();
+        } },
+        choices: [{ label: 'Not tonight', plain: true, go: function () { S.intents[tm] = { skipped: true }; intentBusy = false; commit(); } }],
+        focus: false
+      });
+    };
+    var tasks = function () {
+      intentBusy = true;
+      var node = el('div');
+      if (it.tasks.length) {
+        var l = el('div', 'f-list'); it.tasks.forEach(function (x) { l.appendChild(el('div', '', x.name)); }); node.appendChild(l);
+      }
+      F.say(rangeText(it) + '. What do you think goes in it?', {
+        node: node,
+        input: { placeholder: 'one thing at a time', button: 'Add', onSubmit: function (v) { it.tasks.push({ name: v }); tasks(); } },
+        choices: [{ label: "That's it", go: function () { S.intents[tm] = it; intentBusy = false; save(); F.say('Ok. In the morning I’ll ask if it still feels right.', {}); setTimeout(function () { commit(); }, 2200); } }],
+        focus: false
+      });
+    };
+    start();
+  }
+
+  function morningCard(box, t, it) {
+    var card = el('div', 'notice'); box.appendChild(card);
+    var F = Flow(card);
+    var what = it.tasks && it.tasks.length ? ', for: ' + it.tasks.map(function (x) { return x.name; }).join(', ') : '';
+    F.say('Last night you were thinking ' + rangeText(it) + what + '. Does that still feel right?', { choices: [
+      { label: 'Keep it', go: function () { it.confirmed = true; commit(); if (intentHook) intentHook(); } },
+      { label: 'Move it', go: function () {
+        intentBusy = true;
+        F.say('When now?', { input: { placeholder: '4pm - 7pm', button: 'Move it', onSubmit: function (v) {
+          var r = parseRangeFor(v, t); if (!r) return;
+          it.start = r.start; it.end = r.end; it.confirmed = true; it.moved = true; intentBusy = false; commit(); if (intentHook) intentHook();
+        } }, focus: false });
+      } },
+      { label: 'No window today', plain: true, go: function () { it.skipped = true; commit(); } }
+    ] });
+  }
+
+  // ---------- settings / backup ----------
+  function section(title, node) {
+    var s = el('div', 'd-sec'); s.appendChild(el('h4', '', title)); s.appendChild(node); return s;
+  }
+  function settingsSheet() {
+    openSheet(function (body) {
+      body.appendChild(el('div', 'f-msg', 'Settings'));
+      var row = function (label, key) {
+        var r = el('div', 'd-row'); r.appendChild(el('span', 'nm', label));
+        var s = el('select');
+        for (var h = 4; h <= 23; h++) { var o = el('option', '', minsToText(h * 60).replace(':00', '')); o.value = h; if (S.settings[key] === h) o.selected = true; s.appendChild(o); }
+        s.addEventListener('change', function () { S.settings[key] = +s.value; save(); });
+        r.appendChild(s); return r;
+      };
+      var ps = el('div');
+      ps.appendChild(row('Evening question from', 'evening'));
+      ps.appendChild(row('Morning check from', 'morning'));
+      body.appendChild(section('Prompts', ps));
+      body.appendChild(el('div', 'f-note', 'These appear when you open the app after that time. A home-screen web app can’t send notifications on its own.'));
+
+      var bk = el('div', 'chips left');
+      bk.appendChild(btn('chip small', 'Save a backup file', function () {
+        var data = { windows: S, recall: null };
+        try { data.recall = JSON.parse(localStorage.getItem('window.recall.v1')); } catch (e) {}
+        var blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+        var name = 'windows-backup-' + today() + '.json';
+        // On iPhone, a home-screen app can't download: hand the file to the share sheet (Save to Files, AirDrop, Mail).
+        try {
+          var f = new File([blob], name, { type: 'application/json' });
+          if (navigator.canShare && navigator.canShare({ files: [f] })) {
+            navigator.share({ files: [f] }).catch(function () {});
+            return;
+          }
+        } catch (e) {}
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      }));
+      var file = el('input'); file.type = 'file'; file.accept = 'application/json,.json'; file.style.display = 'none';
+      file.addEventListener('change', function () {
+        var f = file.files[0]; if (!f) return;
+        var rd = new FileReader();
+        rd.onload = function () {
+          try {
+            var data = JSON.parse(rd.result);
+            // A Chapters backup works too: its evening plans and prompt times come across.
+            var src = data.windows || data.life;
+            if (!src || !src.v) throw new Error('no');
+            S = seed();
+            if (src.intents) S.intents = src.intents;
+            if (src.settings) S.settings = { evening: src.settings.evening, morning: src.settings.morning };
+            save();
+            if (data.recall) localStorage.setItem('window.recall.v1', JSON.stringify(data.recall));
+            closeSheet();
+          } catch (e) { alert('That file doesn’t look like a backup from this app.'); }
+        };
+        rd.readAsText(f);
+      });
+      bk.appendChild(file);
+      bk.appendChild(btn('chip small', 'Restore from a backup', function () { file.click(); }));
+      body.appendChild(section('Your data', bk));
+      body.appendChild(el('div', 'f-note', 'Everything lives only on this phone. A backup file is the way to keep it safe or move it.'));
+    });
+  }
+  $('settingsLink').addEventListener('click', settingsSheet);
+
+  // =================================================================
+  load();
+  renderIntent();
+
+  // The day can turn over while the app sits open.
+  setInterval(function () { if (!intentBusy && $('sheet').hidden) renderIntent(); }, 60000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && $('sheet').hidden && !intentBusy) renderIntent();
+  });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+
+  // Open with no signal, and ask the browser not to clear what's saved here.
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+
+  // ---------- what the window asks of the rest ----------
+  return {
+    onWindows: function () { return true; },
+    todayIntent: function () { var it = S.intents[today()]; return it && it.start != null && !it.skipped ? it : null; },
+    intentRangeText: function () {
+      var it = this.todayIntent(); return it ? rangeText(it).replace(' – ', ' - ') : null;
+    },
+    intentChoice: function (apply) {
+      var it = this.todayIntent();
+      if (!it) return [];
+      var d = parseDay(today());
+      var start = new Date(d); start.setHours(0, it.start, 0, 0);
+      var end = new Date(d); end.setHours(0, it.end, 0, 0);
+      if (end.getTime() <= Date.now()) return [];
+      return [{ label: rangeText(it) + ', as planned', go: function () { apply({ start: Math.max(start.getTime(), 0), end: end.getTime() }); } }];
+    },
+    // Names offered as quick picks during intake: what you intended last night.
+    suggestions: function (taken) {
+      var it = this.todayIntent();
+      return ((it && it.tasks) || []).filter(function (s) { return taken.indexOf(s.name) < 0; }).slice(0, 5);
+    },
+    setIntentHook: function (f) { intentHook = f; }
+  };
+})();
+</script>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var DEBUG = /[?&]debug\b/.test(location.search);
+  var STORE = 'window.v1';
+
+  var clock = {
+    offset: DEBUG ? (+sessionStorage.getItem('window.debugOffset') || 0) : 0,
+    now: function () { return Date.now() + this.offset; },
+    advance: function (min) {
+      this.offset += min * MIN;
+      if (DEBUG) try { sessionStorage.setItem('window.debugOffset', this.offset); } catch (e) {}
+    }
+  };
+
+  var config = null;
+  var events = [];
+  var seq = 0;
+  var lastContactAt = clock.now();
+  var pending = null;          // handler for typed input
+  var view = null;
+
+  // ---------- formatting ----------
+  function fmtTime(ms) {
+    var d = new Date(rmin(ms));
+    var h = d.getHours(), m = d.getMinutes();
+    var mer = h >= 12 ? 'pm' : 'am';
+    h = h % 12; if (h === 0) h = 12;
+    return h + ':' + (m < 10 ? '0' : '') + m + mer;
+  }
+  function humanDur(ms) {
+    var t = Math.round(ms / MIN);
+    if (t === 60) return 'an hour';
+    if (t === 90) return 'an hour and a half';
+    var h = Math.floor(t / 60), m = t % 60;
+    if (h && m) return h + ' hour' + (h > 1 ? 's' : '') + ' ' + m + ' minutes';
+    if (h) return h + ' hours';
+    return m + ' minutes';
+  }
+  function shortDur(ms) {
+    var t = Math.round(ms / MIN);
+    var h = Math.floor(t / 60), m = t % 60;
+    if (h && m) return h + 'h ' + m + 'm';
+    if (h) return h + 'h';
+    return m + 'm';
+  }
+  // Under an hour reads better as plain minutes; past that, say hours like a person would.
+  function statusDur(ms) {
+    var t = Math.round(ms / MIN);
+    return t < 60 ? t + ' min.' : humanDur(ms);
+  }
+  function windowDur(ms) {
+    var t = Math.round(ms / MIN);
+    var h = Math.floor(t / 60), m = t % 60;
+    if (h && m) return 'a ' + h + ' hour ' + m + ' minute';
+    if (h) return 'a ' + h + ' hour';
+    return 'a ' + m + ' minute';
+  }
+  function dateLabel(ms) {
+    var d = new Date(ms);
+    var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    var mons = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+      'August', 'September', 'October', 'November', 'December'];
+    var n = d.getDate();
+    var suf = (n % 10 === 1 && n !== 11) ? 'st' : (n % 10 === 2 && n !== 12) ? 'nd'
+      : (n % 10 === 3 && n !== 13) ? 'rd' : 'th';
+    return days[d.getDay()] + ', ' + mons[d.getMonth()] + ' ' + n + suf;
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c];
+    });
+  }
+
+  // ---------- conversation ----------
+  function say(text, opts) {
+    opts = opts || {};
+    $('msg').innerHTML = esc(text).replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    $('win').classList.toggle('quiet', !String(text).trim());
+    var ch = $('choices');
+    ch.innerHTML = '';
+    (opts.choices || []).forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (c.plain ? ' plain' : '');
+      b.textContent = c.label;
+      // Taking a choice answers the question, the same as typing one.
+      b.addEventListener('click', function () { touch(); pending = null; c.go(); });
+      ch.appendChild(b);
+    });
+    var wantInput = opts.input !== false;
+    $('inputRow').hidden = !wantInput;
+    if (wantInput) {
+      $('entry').value = '';
+      $('entryGo').hidden = true;
+      $('entry').placeholder = opts.placeholder || '';
+      if (APP.onWindows()) setTimeout(function () { $('entry').focus({ preventScroll: true }); }, 0);
+    }
+  }
+
+  function ask(text, handler, opts) {
+    pending = handler;
+    say(text, opts);
+  }
+
+  function submitEntry(e) {
+    if (e) e.preventDefault();
+    var v = $('entry').value.trim();
+    if (!v) return;
+    touch();
+    var h = pending;
+    if (h) { pending = null; h(v); }
+  }
+  $('inputRow').addEventListener('submit', submitEntry);
+  $('entry').addEventListener('input', function () { $('entryGo').hidden = !$('entry').value.trim(); });
+  $('entry').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.keyCode === 13) submitEntry(e);
+  });
+
+  // ---------- persistence (this window only, never any history) ----------
+  function save() {
+    if (!config) return;
+    try {
+      localStorage.setItem(STORE, JSON.stringify({
+        config: config, events: events, seq: seq, lastContactAt: lastContactAt
+      }));
+    } catch (e) { /* private mode, fine */ }
+  }
+  function load() {
+    var raw;
+    try { raw = localStorage.getItem(STORE); } catch (e) { return null; }
+    if (!raw) return null;
+    var s;
+    try { s = JSON.parse(raw); } catch (e) { return null; }
+    if (!s || !s.config || s.config.windowEnd == null) return null;
+    if (s.config.windowEnd < clock.now()) { wipe(); return null; }   // yesterday is gone
+    return s;
+  }
+  function wipe() { try { localStorage.removeItem(STORE); } catch (e) {} }
+
+  // ---------- recall ----------
+  // Deliberately a separate key from the window itself, which still self-wipes each day.
+  var RECALL_STORE = 'window.recall.v1';
+
+  function loadRecall() {
+    try { return JSON.parse(localStorage.getItem(RECALL_STORE)) || {}; }
+    catch (e) { return {}; }
+  }
+  function saveRecall(r) {
+    try { localStorage.setItem(RECALL_STORE, JSON.stringify(r)); } catch (e) {}
+  }
+  function forgetAll() {
+    try { localStorage.removeItem(RECALL_STORE); } catch (e) {}
+    renderMemoryLink();
+  }
+  function recallFor(name) { return loadRecall()[normalizeName(name)] || []; }
+
+  // Only a task you finished tells you how long the thing takes. Bailing out at 7 minutes
+  // says nothing about the task, and neither does a window that closed while it was running.
+  function observe(name, ms) {
+    // Under half a minute is a misclick, not a task. Over twelve hours isn't one either.
+    if (!(ms >= 30000) || ms > 12 * 60 * MIN) return;
+    var r = loadRecall();
+    var k = normalizeName(name);
+    var list = r[k] || [];
+    list.push(Math.max(MIN, rmin(ms)));
+    while (list.length > RECALL.keep) list.shift();
+    r[k] = list;
+    saveRecall(r);
+    renderMemoryLink();
+  }
+
+  function push(ev) {
+    ev.seq = ++seq;
+    if (ev.at == null) ev.at = clock.now();
+    events.push(ev);
+    save();
+  }
+
+  function touch() { lastContactAt = clock.now(); save(); }
+
+  // ---------- intake ----------
+  function startIntake() {
+    config = {
+      dateLabel: dateLabel(clock.now()),
+      windowStart: null, windowEnd: null,
+      bufferMs: 15 * MIN,
+      order: 'needs-first',
+      planBuiltAt: null,
+      tasks: []
+    };
+    events = []; seq = 0;
+    $('dateLabel').textContent = config.dateLabel;
+    $('orderToggle').hidden = false;
+    renderOrder();
+    askWindow();
+  }
+
+  // "Main window" only makes sense the first time you're asked today.
+  var windowsSoFar = 0;
+  function askWindow(prefix) {
+    var q = windowsSoFar === 0 ? "What's your main window today?" : "When's your next window?";
+    ask((prefix || '') + q, function (v) {
+      var r = parseRange(v, clock.now());
+      if (!r) return askWindow('Sorry — when does it start, and when does it end?\n\n');
+      config.windowStart = r.start;
+      config.windowEnd = r.end;
+      save();
+      askNeed("You have " + windowDur(r.end - r.start) + " window between "
+        + fmtTime(r.start) + " and " + fmtTime(r.end) + ".\n\n");
+    }, { placeholder: (windowsSoFar === 0 && APP.intentRangeText()) || '3:30pm - 6:30pm',
+      choices: windowsSoFar === 0 ? APP.intentChoice(function (r) {
+        config.windowStart = r.start; config.windowEnd = r.end; save();
+        askNeed("You have " + windowDur(r.end - r.start) + " window between "
+          + fmtTime(r.start) + " and " + fmtTime(r.end) + ".\n\n");
+      }) : [] });
+  }
+
+  var nextId = 1;
+  function addTask(name, tier, plannedMs) {
+    var t = { id: 't' + (nextId++), name: name, tier: tier, plannedMs: plannedMs };
+    if (config.planBuiltAt == null) config.tasks.push(t);
+    else push({ type: 'add', task: t });
+    save();
+    return t;
+  }
+
+  function hasTier(tier) {
+    return config.tasks.some(function (t) { return t.tier === tier; });
+  }
+
+  function suggest(tier) {
+    var taken = effectiveTasks(config, events).map(function (t) { return t.name; });
+    return APP.suggestions(taken).map(function (s) {
+      return { label: s.name, go: function () { askDuration(s.name, tier); } };
+    });
+  }
+
+  function askNeed(prefix) {
+    var q = hasTier('need')
+      ? "Anything else that you *need* to do?"
+      : "Does anything *need* to get done during that window?";
+    ask((prefix || '') + q, function (v) {
+      var yn = parseYesNo(v);
+      if (yn === false) return askLike("Ok, great.\n\n");
+      if (yn === true) return askName('need');
+      askDuration(v, 'need');
+    }, { choices: suggest('need') });
+  }
+
+  function askLike(prefix) {
+    var q = hasTier('like')
+      ? "Anything else you'd like to do?"
+      : "What is one thing you would *like* to do in that window?";
+    ask((prefix || '') + q, function (v) {
+      var yn = parseYesNo(v);
+      if (yn === false) return buildPlan();
+      if (yn === true) return askName('like');
+      askDuration(v, 'like');
+    }, { choices: suggest('like') });
+  }
+
+  function askName(tier) {
+    ask("What is it?", function (v) {
+      var yn = parseYesNo(v);
+      if (yn === false) return tier === 'need' ? askLike("Ok, great.\n\n") : buildPlan();
+      askDuration(v, tier);
+    }, { choices: suggest(tier) });
+  }
+
+  // One confirmation per task, after the duration. Never after the name.
+  function askDuration(name, tier, prefix) {
+    var q = tier === 'need' ? "How long will that take?" : "How long do you want to do that?";
+    ask((prefix || '') + q, function (v) {
+      var ms = parseDuration(v);
+      if (ms == null) return askDuration(name, tier, "How long, roughly? Minutes or hours is fine.\n\n");
+      considerPast(name, tier, ms);
+    }, { placeholder: tier === 'need' ? '30 minutes' : 'an hour' });
+  }
+
+  // The one thing the app will bring up unprompted from another day. It cites what happened
+  // and asks; it never characterises the user, and it never changes the number itself.
+  function considerPast(name, tier, statedMs) {
+    var p = pushback(statedMs, recallFor(name));
+    if (!p) return commitTask(name, tier, statedMs);
+
+    // One number, not two: quoting the raw median and then offering a rounded figure
+    // reads like the app contradicting itself. "About" carries the rounding.
+    var offer = Math.round(p.suggestMs / MIN);
+    // A subject slot: "Walk the dog has taken..." doesn't work, and the name was just typed.
+    var text = 'That has taken about ' + offer + ' minutes the last '
+      + (p.count === 2 ? 'two times' : p.count + ' times')
+      + '. Do you want to give it ' + offer + ' today?';
+
+    var answer = function (input) {
+      var yn = parseYesNo(input);
+      if (yn === true) return commitTask(name, tier, p.suggestMs);
+      if (yn === false) return commitTask(name, tier, statedMs);
+      var alt = parseDuration(input);           // or just name a different number
+      if (alt != null) return commitTask(name, tier, alt);
+      ask('Sorry — yes or no?\n\n' + text, answer);
+    };
+    ask(text, answer);
+  }
+
+  function commitTask(name, tier, ms) {
+    afterTaskAdded(addTask(name, tier, ms));
+  }
+
+  // Commitment language for needs, permission language for likes — in whichever
+  // sentence shape the task's name actually fits.
+  function confirmLine(t) {
+    var dur = humanDur(t.plannedMs);
+    if (isVerbPhrase(t.name)) {
+      return t.tier === 'need'
+        ? "Ok, you need to " + t.name + " for " + dur + "."
+        : "Ok, so you'd like to " + t.name + " for " + dur + ".";
+    }
+    return t.tier === 'need'
+      ? "Ok, you need " + dur + " for " + t.name + "."
+      : "Ok, so you'd like " + dur + " for " + t.name + ".";
+  }
+
+  // The fit check runs the moment a duration is stated — not at the end of intake.
+  function afterTaskAdded(t) {
+    var probe = probeConfig();
+    var v = projectPlan(probe, events, clock.now(), lastContactAt);
+    if (v.prompt && (v.prompt.kind === 'shrink' || v.prompt.kind === 'drop-offer')) {
+      return negotiate(v, confirmLine(t) + "\n\n");
+    }
+    if (config.planBuiltAt != null) return renderAll();          // mid-window addition
+    if (t.tier === 'need') return askNeed(confirmLine(t) + " ");
+    return askLike(confirmLine(t) + " ");
+  }
+
+  // During intake the plan isn't built yet, so project against "starting now".
+  function probeConfig() {
+    if (config.planBuiltAt != null) return config;
+    var c = {};
+    for (var k in config) c[k] = config[k];
+    c.planBuiltAt = clock.now();
+    return c;
+  }
+
+  // ---------- negotiation ----------
+  function taskById(id) {
+    var all = effectiveTasks(config, events);
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    return null;
+  }
+
+  function negotiate(v, prefix) {
+    var p = v.prompt;
+    var t = taskById(p.taskId);
+    var mid = config.planBuiltAt == null;
+
+    var text, accept;
+    if (p.kind === 'shrink') {
+      var mins = Math.round(p.proposedMs / MIN);
+      text = mid
+        ? "If you give yourself the typical 15 min. buffer around tasks, you'd actually have about "
+          + mins + " minutes " + forDoing(t.name) + " in your window today. Do you want the "
+          + mins + "-minute version of that today?"
+        : "That leaves " + mins + " minutes " + forDoing(t.name)
+          + ". Do you want the " + mins + "-minute version?";
+      accept = function () {
+        push({ type: 'shrink', taskId: t.id, toMs: p.proposedMs });
+        continueAfterNegotiation();
+      };
+    } else {
+      text = "There's no room left " + forDoing(t.name) + " — you'd be " + Math.round(p.shortMs / MIN)
+        + " minutes past the end of your window. Do you want to drop it?";
+      accept = function () {
+        push({ type: 'drop', taskId: t.id });
+        continueAfterNegotiation();
+      };
+    }
+
+    ask((prefix || '') + text, function (input) {
+      var yn = parseYesNo(input);
+      if (yn === true) return accept();
+      if (yn === false) return cutList(p.signature);
+      ask("Sorry — yes or no?\n\n" + text, arguments.callee);
+    }, { placeholder: '' });
+  }
+
+  function continueAfterNegotiation() {
+    if (config.planBuiltAt != null) return renderAll();
+    var v = projectPlan(probeConfig(), events, clock.now(), lastContactAt);
+    if (v.prompt && v.prompt.kind !== 'missing-end') return negotiate(v, 'Ok.\n\n');
+    if (v.mention.unassigned) return askLike("Ok.\n\n");
+    buildPlan("Ok.\n\n");
+  }
+
+  // The branch that runs when the user takes the refusal. No recommendation, no highlighting.
+  function cutList(signature) {
+    pending = null;
+    var v = projectPlan(probeConfig(), events, clock.now(), lastContactAt);
+    say("Ok — what would you like to cut instead?", { input: false });
+
+    var wrap = document.createElement('div');
+    wrap.className = 'cutlist';
+    // Only what's still ahead of you. Finished time can't be given back.
+    v.tasks.filter(function (t) {
+      return t.state === 'pending' || t.state === 'running';
+    }).forEach(function (t) {
+      var row = document.createElement('div');
+      row.className = 'cutrow';
+
+      var nm = document.createElement('span');
+      nm.className = 'nm'; nm.textContent = t.name;
+
+      var dur = document.createElement('span');
+      dur.className = 'dur'; dur.textContent = shortDur(t.plannedMs);
+
+      var inp = document.createElement('input');
+      inp.type = 'text'; inp.placeholder = 'new length'; inp.setAttribute('enterkeyhint', 'done');
+      inp.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        var ms = parseDuration(inp.value);
+        if (ms == null) { inp.value = ''; inp.placeholder = 'minutes?'; return; }
+        touch();
+        push({ type: 'shrink', taskId: t.id, toMs: ms });
+        recheckAfterCut();
+      });
+
+      var drop = document.createElement('button');
+      drop.type = 'button'; drop.textContent = 'drop';
+      drop.addEventListener('click', function () {
+        touch();
+        push({ type: 'drop', taskId: t.id });
+        recheckAfterCut();
+      });
+
+      row.appendChild(nm); row.appendChild(dur); row.appendChild(inp); row.appendChild(drop);
+      wrap.appendChild(row);
+    });
+
+    var leave = document.createElement('button');
+    leave.type = 'button'; leave.className = 'chip plain';
+    leave.style.marginTop = '20px';
+    leave.textContent = 'Nothing — leave it as is';
+    leave.addEventListener('click', function () {
+      touch();
+      push({ type: 'resolve', signature: signature });
+      if (config.planBuiltAt == null) buildPlan("Ok.\n\n"); else renderAll();
+    });
+    wrap.appendChild(leave);
+
+    $('choices').appendChild(wrap);
+    renderPlan();
+  }
+
+  function recheckAfterCut() {
+    var v = projectPlan(probeConfig(), events, clock.now(), lastContactAt);
+    if (v.prompt && v.prompt.kind !== 'missing-end') return negotiate(v, '');
+    if (config.planBuiltAt == null) return buildPlan("Ok.\n\n");
+    renderAll();
+  }
+
+  // ---------- plan reveal ----------
+  function buildPlan(prefix) {
+    config.planBuiltAt = clock.now();
+    $('orderToggle').hidden = true;
+    save();
+
+    var v = projectPlan(config, events, clock.now(), lastContactAt);
+    var first = v.current;
+    var lines = [];
+
+    if (prefix) lines.push(prefix.trim());
+    lines.push("Great! In that case, here's the plan.");
+
+    if (v.mention.behind) {
+      lines.push("It's " + fmtTime(clock.now()) + " right now, and your window is "
+        + fmtTime(config.windowStart) + "–" + fmtTime(config.windowEnd) + ". So we're "
+        + Math.round(v.behindMs / MIN) + " min. behind, which is okay! That's why we have those buffers in place.");
+    } else {
+      lines.push("Your window is " + fmtTime(config.windowStart) + "–" + fmtTime(config.windowEnd) + ".");
+    }
+
+    if (first) {
+      lines.push(first.tier === 'need'
+        ? "Let's get started with the thing you need to do — " + first.name + "."
+        : "Let's get started with the thing you'd like to do — " + first.name + ".");
+      lines.push("When you're ready, tap Start. When you're done, tap End.");
+      // "that" rather than the name: this slot needs a noun, and the name was just said.
+      lines.push("(If that takes a little longer than " + humanDur(first.plannedMs)
+        + ", don't worry. Once you tap End, the plan adapts to how much time is actually left.)");
+    }
+
+    if (config.order === 'wants-first') {
+      var last = v.tasks[v.tasks.length - 1];
+      if (last) lines.push("You've put " + last.name + " last, so if things run long, that's what gets squeezed.");
+    }
+
+    pending = null;
+    say(lines.join('\n\n'), { input: false });
+    renderPlan();
+    armClose();
+  }
+
+  // ---------- execution ----------
+  // A transition answers whatever was on screen. Never leave a stale question standing.
+  function onStart(t) { touch(); pending = null; push({ type: 'start', taskId: t.id }); renderAll(); }
+  function onStop(t) { touch(); pending = null; push({ type: 'stop', taskId: t.id }); afterTransition(); }
+
+  // The single place an observation is recorded: a task the user marked finished.
+  function pushEnd(t, atMs) {
+    push({ type: 'end', taskId: t.id, at: atMs });
+    if (t.actualStart != null) observe(t.name, atMs - t.actualStart);
+  }
+  function onEnd(t) { touch(); pending = null; pushEnd(t, clock.now()); afterTransition(); }
+
+  function afterTransition() {
+    var v = projectPlan(config, events, clock.now(), lastContactAt);
+    if (v.prompt && v.deliverable && v.prompt.kind !== 'missing-end') {
+      negotiate(v, '');
+      renderPlan();
+      return;
+    }
+    renderAll();
+  }
+
+  function askMissingEnd(v) {
+    var p = v.prompt;
+    var t = taskById(p.taskId);
+    var now = clock.now();
+    var due = t.actualStart + t.plannedMs;
+    var half = t.actualStart + Math.round((now - t.actualStart) / 2);
+
+    var opts = [];
+    var seen = {};
+    [due, half, now].forEach(function (ms) {
+      var key = fmtTime(ms);
+      if (seen[key] || ms < t.actualStart) return;
+      seen[key] = true;
+      opts.push({
+        label: (ms === now ? 'just now' : key),
+        go: function () { pushEnd(t, ms); afterTransition(); }
+      });
+    });
+
+    pending = function (input) {
+      var tok = parseClockToken(input);
+      if (!tok) return askMissingEnd(v);
+      var at = resolveClock(tok, now, null);
+      if (at < t.actualStart) at = t.actualStart;
+      if (at > now) at = now;
+      pushEnd(t, at);
+      afterTransition();
+    };
+
+    say("This has been running " + Math.round(p.elapsedMs / MIN)
+      + " minutes — when did you actually finish?", {
+      choices: opts, placeholder: 'or type a time'
+    });
+    renderPlan();
+  }
+
+  // ---------- render ----------
+  function renderOrder() {
+    var btns = $('orderToggle').querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', String(btns[i].dataset.order === config.order));
+    }
+  }
+  $('orderToggle').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b || !config || config.planBuiltAt != null) return;
+    touch();
+    config.order = b.dataset.order;
+    save(); renderOrder(); renderPlan();
+  });
+
+  function renderPlan() {
+    if (!config || config.windowStart == null) { $('plan').hidden = true; return; }
+    var now = clock.now();
+    var v = projectPlan(probeConfig(), events, now, lastContactAt);
+    view = v;
+
+    if (v.closed && config.planBuiltAt != null) {
+      $('plan').hidden = true;
+      return;
+    }
+    if (!v.tasks.length) { $('plan').hidden = true; return; }
+
+    $('plan').hidden = false;
+    var el = $('planInner');
+    el.innerHTML = '';
+
+    var head = document.createElement('div');
+    head.className = 'plan-head';
+    head.innerHTML = '<span>' + fmtTime(config.windowStart) + ' – ' + fmtTime(config.windowEnd)
+      + '</span><span>' + fmtTime(now) + '</span>';
+    el.appendChild(head);
+
+    var crossed = false;
+    v.segments.forEach(function (s) {
+      // Mark the edge above the first thing that crosses it, not just the first thing
+      // wholly beyond it — a task straddling the boundary is the case worth seeing.
+      if (!crossed && s.end > config.windowEnd) {
+        crossed = true;
+        var edge = document.createElement('div');
+        edge.className = 'row edge';
+        edge.innerHTML = '<span class="when"></span><span class="rule"></span>'
+          + '<span class="label">' + fmtTime(config.windowEnd) + '</span>';
+        el.appendChild(edge);
+      }
+      var row = document.createElement('div');
+      var mins = Math.round((rmin(s.end) - rmin(s.start)) / MIN);
+
+      if (s.kind === 'gap') {
+        if (mins <= 0) return;
+        row.className = 'row gap';
+        row.innerHTML = '<span class="when"></span><span class="what">' + mins + ' min.</span>';
+      } else {
+        var t = s.task;
+        row.className = 'row task ' + s.state + (v.current && t.id === v.current.id ? ' current' : '');
+        // Started tasks show what they actually took; pending ones show what was asked for.
+        var len = s.state === 'pending' ? t.plannedMs : (rmin(s.end) - rmin(s.start));
+        row.innerHTML =
+          '<span class="when">' + fmtTime(s.start) + ' – ' + fmtTime(s.end) + '</span>' +
+          '<span class="what">' + esc(t.name) +
+          '<span class="tier">' + (t.tier === 'need' ? 'need' : 'like') + '</span></span>' +
+          '<span class="len">' + shortDur(len) + '</span>';
+      }
+      el.appendChild(row);
+    });
+
+    if (v.mention.unassigned) {
+      var u = document.createElement('div');
+      u.className = 'row unassigned';
+      u.innerHTML = '<span class="when">' + fmtTime(v.finish) + ' – ' + fmtTime(config.windowEnd)
+        + '</span><span class="what">unassigned</span><span class="len">'
+        + shortDur(v.unassignedMs) + '</span>';
+      el.appendChild(u);
+    }
+
+    // controls, on the current task only
+    if (config.planBuiltAt != null && v.current && !v.closed) {
+      var c = document.createElement('div');
+      c.className = 'controls';
+      var t = v.current;
+      if (t.state === 'pending') {
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = 'Start';
+        b.addEventListener('click', function () { onStart(t); });
+        c.appendChild(b);
+      } else {
+        var e1 = document.createElement('button');
+        e1.type = 'button'; e1.textContent = 'End';
+        e1.addEventListener('click', function () { onEnd(t); });
+        var e2 = document.createElement('button');
+        e2.type = 'button'; e2.className = 'secondary'; e2.textContent = 'Stop here';
+        e2.addEventListener('click', function () { onStop(t); });
+        c.appendChild(e1); c.appendChild(e2);
+      }
+      el.appendChild(c);
+    }
+
+    // silent is not hidden
+    var bits = [];
+    if (v.mention.behind) {
+      var behind = statusDur(v.behindMs) + ' behind';
+      var stillToCome = v.tasks.some(function (x) { return x.state === 'pending'; });
+      // Only offer the reassurance while it's true. Once the plan overruns the window the
+      // buffers are not the answer any more, and with nothing left to buffer they're beside the point.
+      if (v.mention.overflow || !stillToCome) bits.push(behind + '.');
+      else if (v.bufferRemainingMs > 0) bits.push(behind + " — that's what the buffers are for.");
+      else bits.push(behind + '. The buffers are used up.');
+    }
+    if (v.mention.unassigned) bits.push(statusDur(v.unassignedMs) + ' unassigned.');
+    if (v.mention.overflow) {
+      bits.push('<span class="warm">Runs ' + statusDur(v.overflowMs)
+        + ' past the end of your window.</span>');
+    }
+    if (bits.length) {
+      var st = document.createElement('div');
+      st.className = 'status';
+      st.innerHTML = bits.join('<br>');
+      el.appendChild(st);
+    }
+  }
+
+  // ---------- the close ----------
+  // Announced once. The record it shows is built here, held in memory, and never written
+  // down: no comparison to any other day, nothing that outlives this screen.
+  var closeAnnounced = false;
+  var closedView = null;
+
+  function closeWindow() {
+    $('plan').hidden = true;
+    if (closeAnnounced) return;
+    closeAnnounced = true;
+    pending = null;
+    closedView = projectPlan(config, events, config.windowEnd, lastContactAt);
+    say('', { input: false });
+    $('curtain').hidden = false;
+    $('curtainClose').focus();
+  }
+
+  // ---------- what it remembers, visible and erasable ----------
+  function renderMemoryLink() {
+    var n = Object.keys(loadRecall()).length;
+    $('memoryLink').hidden = n === 0;
+  }
+
+  function showMemory() {
+    var r = loadRecall();
+    var list = $('memoryList');
+    list.innerHTML = '';
+    Object.keys(r).sort().forEach(function (k) {
+      var obs = r[k];
+      var row = document.createElement('div');
+      row.className = 'memrow';
+      row.innerHTML = '<span class="nm">' + esc(k) + '</span>'
+        + '<span class="detail">about ' + Math.round(medianMs(obs) / MIN) + ' min · '
+        + obs.length + (obs.length === 1 ? ' time' : ' times') + '</span>';
+      list.appendChild(row);
+    });
+    $('memory').hidden = false;
+    $('memoryClose').focus();
+  }
+
+  $('memoryLink').addEventListener('click', showMemory);
+  $('memoryClose').addEventListener('click', function () { $('memory').hidden = true; });
+  $('memory').addEventListener('click', function (e) {
+    if (e.target === $('memory')) $('memory').hidden = true;
+  });
+  $('memoryForget').addEventListener('click', function () {
+    forgetAll();
+    $('memory').hidden = true;
+  });
+
+  function dismissCurtain() {
+    if ($('curtain').hidden) return;
+    $('curtain').hidden = true;
+    if (closedView) showSummary();
+  }
+  $('curtainClose').addEventListener('click', dismissCurtain);
+  $('curtain').addEventListener('click', function (e) {
+    if (e.target === $('curtain')) dismissCurtain();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!$('memory').hidden) {
+      if (e.key === 'Escape' || e.key === 'Enter') $('memory').hidden = true;
+      return;
+    }
+    if (!$('curtain').hidden && (e.key === 'Escape' || e.key === 'Enter')) dismissCurtain();
+  });
+
+  // What each task was given, and what it actually took. Two numbers, never the difference —
+  // subtracting them for you is where a reference turns into a scorecard.
+  function summaryLine(t) {
+    if (t.dropped) return 'dropped';
+    if (t.actualStart == null) return 'planned ' + shortDur(t.plannedMs) + ' · not started';
+    var ran = (t.actualEnd != null ? t.actualEnd : config.windowEnd) - t.actualStart;
+    var line = 'planned ' + shortDur(t.plannedMs) + ' · took ' + shortDur(Math.max(0, ran));
+    if (t.actualEnd == null) line += ', still going at the end';
+    else if (t.state === 'stopped') line += ', stopped';
+    return line;
+  }
+
+  function showSummary() {
+    var v = closedView;
+    say("Here's how it went.");
+    pending = handleNextWindow;
+
+    var wrap = document.createElement('div');
+    wrap.className = 'summary';
+    v.allTasks.forEach(function (t) {
+      var row = document.createElement('div');
+      row.className = 'sumrow' + (t.dropped ? ' faded' : '');
+      row.innerHTML = '<span class="nm">' + esc(t.name) + '</span>'
+        + '<span class="detail">' + summaryLine(t) + '</span>';
+      wrap.appendChild(row);
+    });
+
+    var q = document.createElement('p');
+    q.className = 'followup';
+    q.textContent = 'Do you have any other windows today?';
+    wrap.appendChild(q);
+
+    $('choices').appendChild(wrap);
+  }
+
+  // One window at a time — but a day can hold more than one.
+  function handleNextWindow(input) {
+    var yn = parseYesNo(input);
+    if (yn === false) {
+      pending = null;
+      wipe();
+      say('Ok. Enjoy the rest of your day.', { input: false });
+      return;
+    }
+    var range = parseRange(input, clock.now());
+    newWindow();
+    if (range && yn !== true) {
+      config.windowStart = range.start;
+      config.windowEnd = range.end;
+      save();
+      return askNeed("You have " + windowDur(range.end - range.start) + " window between "
+        + fmtTime(range.start) + " and " + fmtTime(range.end) + ".\n\n");
+    }
+    askWindow("Ok. ");
+  }
+
+  // A fresh window keeps nothing from the last one but the date on the header.
+  function newWindow() {
+    windowsSoFar++;
+    if (closeTimer) clearTimeout(closeTimer);
+    closeAnnounced = false;
+    closedView = null;
+    pending = null;
+    wipe();
+    config = {
+      dateLabel: dateLabel(clock.now()),
+      windowStart: null, windowEnd: null,
+      bufferMs: 15 * MIN,
+      order: 'needs-first',
+      planBuiltAt: null,
+      tasks: []
+    };
+    events = []; seq = 0;
+    $('plan').hidden = true;
+    $('orderToggle').hidden = false;
+    renderOrder();
+  }
+
+  function renderAll() {
+    var now = clock.now();
+    var v = projectPlan(config, events, now, lastContactAt);
+
+    if (v.closed && config.planBuiltAt != null) { closeWindow(); return; }
+    if (v.prompt && v.deliverable) {
+      if (v.prompt.kind === 'missing-end') { askMissingEnd(v); return; }
+      negotiate(v, ''); renderPlan(); return;
+    }
+    if (pending == null) say('', { input: false });
+    renderPlan();
+  }
+
+  // ---------- return-to-app ----------
+  function recheck() {
+    if (!config || config.planBuiltAt == null) { renderPlan(); return; }
+    var now = clock.now();
+    var v = projectPlan(config, events, now, lastContactAt);
+
+    if (v.closed) { closeWindow(); return; }
+    if (v.prompt && v.deliverable && !pending) {
+      if (v.prompt.kind === 'missing-end') return askMissingEnd(v);
+      return negotiate(v, '');
+    }
+    renderPlan();
+  }
+
+  ['pointerdown', 'keydown'].forEach(function (t) {
+    window.addEventListener(t, function () { touch(); }, true);
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { recheck(); touch(); }
+  });
+  window.addEventListener('focus', function () { recheck(); });
+
+  // Presence, not clicks. Watching a task run over is not being away — the app has nothing
+  // to ask someone who can see the number. Absence only accumulates while the app is out of sight.
+  function present() {
+    return document.visibilityState === 'visible' && document.hasFocus();
+  }
+  setInterval(function () {
+    if (present()) touch();
+    renderPlan();
+    // The window closing is the one thing that overrides a question left standing on screen.
+    if (!pending || isClosed()) recheck();
+  }, 15000);
+
+  function isClosed() {
+    return !!config && config.planBuiltAt != null && clock.now() >= config.windowEnd;
+  }
+
+  // Land on the minute rather than up to 15 seconds after it. The interval and the
+  // return-to-app handlers still cover the case where the tab was asleep at the time.
+  var closeTimer = null;
+  function armClose() {
+    if (closeTimer) clearTimeout(closeTimer);
+    if (!config || config.planBuiltAt == null) return;
+    var wait = config.windowEnd - clock.now();
+    if (wait <= 0) return recheck();
+    closeTimer = setTimeout(function () { recheck(); }, wait + 200);
+  }
+
+  // ---------- debug clock ----------
+  function renderDebug() {
+    if (!DEBUG) return;
+    var d = $('debug');
+    d.hidden = false;
+    d.innerHTML = '';
+    var label = document.createElement('span');
+    label.textContent = fmtTime(clock.now());
+    d.appendChild(label);
+    // Time passes with the user present: contact moves forward with the clock.
+    [1, 5, 15, 60].forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = '+' + n + 'm';
+      b.addEventListener('click', function () {
+        clock.advance(n); lastContactAt = clock.now(); save(); renderDebug(); recheck();
+      });
+      d.appendChild(b);
+    });
+    // Time passes with the app out of sight — the missing-end path.
+    var away = document.createElement('button');
+    away.type = 'button'; away.textContent = 'away 60m';
+    away.addEventListener('click', function () { clock.advance(60); renderDebug(); recheck(); });
+    d.appendChild(away);
+    var r = document.createElement('button');
+    r.type = 'button'; r.textContent = 'reset';
+    r.addEventListener('click', function () { wipe(); location.reload(); });
+    d.appendChild(r);
+  }
+
+  // ---------- boot ----------
+  (function boot() {
+    var saved = load();
+    if (saved) {
+      config = saved.config;
+      events = saved.events || [];
+      seq = saved.seq || 0;
+      lastContactAt = saved.lastContactAt || clock.now();
+      var maxN = 0;
+      config.tasks.concat(events.filter(function (e) { return e.type === 'add'; })
+        .map(function (e) { return e.task; })).forEach(function (t) {
+        var n = parseInt(String(t.id).slice(1), 10);
+        if (n > maxN) maxN = n;
+      });
+      nextId = maxN + 1;
+      $('dateLabel').textContent = config.dateLabel;
+      $('orderToggle').hidden = config.planBuiltAt != null;
+      if (config.planBuiltAt == null) renderOrder();
+      if (config.planBuiltAt != null) { renderAll(); armClose(); }
+      else { $('orderToggle').hidden = false; renderOrder(); askWindowResume(); }
+    } else {
+      startIntake();
+    }
+    renderMemoryLink();
+    renderDebug();
+  })();
+
+  // If a reload lands mid-intake, the simplest honest thing is to start the questions over;
+  // nothing has been committed to yet.
+  APP.setIntentHook(function () {
+    if (config && config.planBuiltAt == null && config.windowStart == null && windowsSoFar === 0) askWindow();
+  });
+
+  function askWindowResume() {
+    config.tasks = []; events = []; seq = 0;
+    config.windowStart = null; config.windowEnd = null;
+    save();
+    askWindow();
+  }
+})();
+</script>
+</body>
+</html>
